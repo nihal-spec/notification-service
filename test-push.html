@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head><title>Push Test</title></head>
+<body>
+  <h2>Web Push Test</h2>
+  <p id="status">Not subscribed</p>
+  <button onclick="subscribe()">Subscribe to Push</button>
+
+  <script>
+    const VAPID_PUBLIC_KEY = 'BF2BxBVkYRnrBw4_ZqCD5LLnhDbPZylgVuv82AploANxBvNNeI7bBs2XsJpRwEZnSWwxbxESVwlh_1XMFr_S-ug';
+    const USER_ID = 'user_001';
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      return new Uint8Array([...rawData].map(c => c.charCodeAt(0)));
+    }
+
+    async function subscribe() {
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      });
+
+      await fetch(`http://localhost:3000/api/users/${USER_ID}/subscription`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: sub }),
+      });
+
+      document.getElementById('status').textContent = 'Subscribed!';
+    }
+  </script>
+</body>
+</html>
